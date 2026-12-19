@@ -1,0 +1,31 @@
+name: Release ESP32-S3 firmware
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Build S3 firmware and checksum
+        uses: ./.github/actions/build-s3
+
+      - name: Publish firmware and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            build/s3/esp32-arduino.s3.merged.bin \
+            build/s3/SHA256SUMS.txt \
+            --verify-tag \
+            --generate-notes
