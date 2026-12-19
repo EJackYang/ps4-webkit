@@ -31,7 +31,6 @@ Open the [PS5 / PS4 ESP32 Firmware Installer](https://owendswang.github.io/ps5-w
 
 - Arduino CLI
 - Arduino ESP32 core 2.0.11
-- ~~Arduino ESP8266 core 3.1.2 (required for `make 8266`)~~
 
 Install the Arduino CLI and required core:
 
@@ -44,6 +43,14 @@ Install the Arduino CLI and required core:
 ```sh
 make
 ```
+
+To build only the ESP32-C3 firmware:
+
+```sh
+make c3
+```
+
+The GitHub Actions workflow **Build ESP32-C3 firmware** can also be started manually from the Actions tab. Download the merged firmware from the run's **Artifacts** section.
 
 The default ESP32-S2/S3/C3/PICO firmware leaves native USB disconnected, so the board only draws power from its USB connection. Build the separate debug variant to enable USB CDC/Serial-JTAG output:
 

@@ -197,7 +197,11 @@ check-data:
 	@command -v gzip >/dev/null 2>&1 || { echo "Error: gzip is required (run ./install-deps.sh)" >&2; exit 1; }
 	test -x "$(DATA_PREPARER)" || { echo "Error: $(DATA_PREPARER) is not executable" >&2; exit 1; }
 
-check-littlefs: check-data
+$(LITTLEFS_TOOL):
+	@test -f "$(PROJECT_DIR)/mklittlefs/Makefile" || { echo "Error: mklittlefs submodule is missing (run git submodule update --init --recursive)" >&2; exit 1; }
+	$(MAKE) -C "$(PROJECT_DIR)/mklittlefs"
+
+check-littlefs: check-data $(LITTLEFS_TOOL)
 	@test -x "$(LITTLEFS_TOOL)" || { echo "Error: mklittlefs was not found" >&2; exit 1; }
 
 check: check-littlefs
