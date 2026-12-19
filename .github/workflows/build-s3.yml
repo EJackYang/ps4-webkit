@@ -21,7 +21,7 @@ jobs:
         run: bash ./install-deps.sh
 
       - name: Build mklittlefs
-        run: make -C mklittlefs dist
+        run: make -C mklittlefs
 
       - name: Build S3 firmware
         run: make s3
