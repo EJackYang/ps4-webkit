@@ -20,6 +20,7 @@ fi
 
 $SUDO apt-get update
 $SUDO apt-get install -y \
+    build-essential \
     ca-certificates \
     curl \
     git \
