@@ -1,0 +1,35 @@
+name: Build ESP32-C3 firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install make
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make
+
+      - name: Install project dependencies
+        run: bash ./install-deps.sh
+
+      - name: Build C3 firmware
+        run: make c3
+
+      - name: Save firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-c3-firmware
+          path: build/c3/esp32-arduino.c3.merged.bin
+          if-no-files-found: error
+          retention-days: 14
