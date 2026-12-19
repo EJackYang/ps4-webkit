@@ -1,6 +1,8 @@
 name: Build ESP32-S3 firmware
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,9 @@ jobs:
 
       - name: Install project dependencies
         run: bash ./install-deps.sh
+
+      - name: Build mklittlefs
+        run: make -C mklittlefs dist
 
       - name: Build S3 firmware
         run: make s3
