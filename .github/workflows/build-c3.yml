@@ -15,6 +15,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install make
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make
+
       - name: Install project dependencies
         run: bash ./install-deps.sh
 
