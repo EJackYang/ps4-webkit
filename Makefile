@@ -17,8 +17,6 @@ S2_BUILD_DIR := $(BUILD_DIR)/s2
 S3_BUILD_DIR := $(BUILD_DIR)/s3
 S3_LCD_BUILD_DIR := $(BUILD_DIR)/s3-lcd
 C3_BUILD_DIR := $(BUILD_DIR)/c3
-ESP8266_BUILD_DIR := $(BUILD_DIR)/8266
-ESP8266_SKETCH_DIR := $(ESP8266_BUILD_DIR)/sketch/esp8266-arduino
 PICO_SKETCH_DIR := $(PICO_BUILD_DIR)/sketch/$(PROJECT_NAME)
 S2_SKETCH_DIR := $(S2_BUILD_DIR)/sketch/$(PROJECT_NAME)
 C3_SKETCH_DIR := $(C3_BUILD_DIR)/sketch/$(PROJECT_NAME)
@@ -29,15 +27,10 @@ PICO_8M_OUTPUT_DIR := $(PICO_8M_BUILD_DIR)/output
 ARDUINO_DATA_DIR := $(HOME)/.arduino15-esp32-2
 ARDUINO_CONFIG := $(HOME)/.arduino15/arduino-cli-esp32-2.yaml
 ARDUINO_ROOT := $(ARDUINO_DATA_DIR)/packages/esp32
-ESP8266_ROOT := $(ARDUINO_DATA_DIR)/packages/esp8266
 ARDUINO_CLI := arduino-cli --config-file $(ARDUINO_CONFIG)
 CORE_VERSION := 2.0.11
 CORE_DIR := $(ARDUINO_ROOT)/hardware/esp32/$(CORE_VERSION)
-ESP8266_CORE_VERSION ?= 3.1.2
-ESP8266_CORE_DIR := $(ESP8266_ROOT)/hardware/esp8266/$(ESP8266_CORE_VERSION)
 ESPTOOL := $(ARDUINO_ROOT)/tools/esptool_py/4.5.1/esptool.py
-ESP8266_ESPTOOL := $(ESPTOOL)
-ESP8266_MKLITTLEFS := $(ESP8266_ROOT)/tools/mklittlefs/3.1.0-gcc10.3-e5f9fec/mklittlefs
 PARTITION_TOOL := $(CORE_DIR)/tools/gen_esp32part.py
 #LITTLEFS_TOOL := $(shell find "$(ARDUINO_ROOT)/tools" -name mklittlefs -type f 2>/dev/null | head -n1)
 LITTLEFS_TOOL := $(PROJECT_DIR)/mklittlefs/mklittlefs
@@ -59,7 +52,6 @@ S2_FQBN := esp32:esp32:esp32s2:$(S2_USB_OPTIONS),MSCOnBoot=default,DFUOnBoot=def
 S3_FQBN := esp32:esp32:esp32s3:$(S3_USB_OPTIONS),MSCOnBoot=default,DFUOnBoot=default,UploadMode=default,CPUFreq=240,FlashMode=dio,FlashSize=4M,DebugLevel=verbose,PSRAM=disabled
 PICO_8M_FQBN := esp32:esp32:esp32:CPUFreq=240,FlashFreq=40,FlashMode=dio,FlashSize=8M,DebugLevel=verbose,PSRAM=disabled
 C3_FQBN := esp32:esp32:esp32c3:$(C3_USB_OPTIONS),CPUFreq=160,FlashFreq=40,FlashMode=dio,FlashSize=4M,DebugLevel=verbose
-ESP8266_FQBN := esp8266:esp8266:generic:eesz=4M3M,FlashMode=dout,FlashFreq=40,xtal=80,CrystalFreq=26,baud=921600,ssl=all,mmu=3232,non32xfer=fast,vt=flash,exception=disabled,stacksmash=disabled,ip=lm2f,sdk=nonosdk_190703,lvl=None____,dbg=Disabled,wipe=none,led=2
 
 FLASH_SIZE := 4194304
 APP_PARTITION_SIZE := 1048576
@@ -93,14 +85,8 @@ C3_APP := $(C3_BUILD_DIR)/$(PROJECT_NAME).ino.bin
 C3_BOOTLOADER := $(C3_BUILD_DIR)/$(PROJECT_NAME).ino.bootloader.bin
 C3_PARTITIONS := $(C3_BUILD_DIR)/$(PROJECT_NAME).ino.partitions.bin
 C3_MERGED := $(C3_BUILD_DIR)/$(PROJECT_NAME).c3.merged.bin
-ESP8266_APP := $(ESP8266_BUILD_DIR)/output/esp8266-arduino.ino.bin
-ESP8266_LITTLEFS_IMAGE := $(ESP8266_BUILD_DIR)/esp8266-arduino.littlefs.bin
-ESP8266_MERGED := $(ESP8266_BUILD_DIR)/esp8266-arduino.esp12f.merged.bin
-ESP8266_FLASH_SIZE := 4194304
-ESP8266_LITTLEFS_SIZE := 0x2FA000
-ESP8266_LITTLEFS_OFFSET := 0x100000
 
-.PHONY: all debug debug-s2 pico pico-8m s2 s3 s3-lcd c3 8266 littlefs datadir minimize check check-minimize check-data check-littlefs check-8266 clean FORCE
+.PHONY: all debug debug-s2 pico pico-8m s2 s3 s3-lcd c3 littlefs datadir minimize check check-minimize check-data check-littlefs clean FORCE
 
 all: check $(PICO_MERGED) $(S2_MERGED) $(S3_MERGED) $(C3_MERGED)
 	@echo
@@ -130,9 +116,6 @@ s3-lcd: check $(S3_LCD_MERGED)
 
 c3: check $(C3_MERGED)
 	@ls -lh "$(C3_MERGED)"
-
-8266: check-8266 $(ESP8266_MERGED)
-	@ls -lh "$(ESP8266_MERGED)" "$(ESP8266_LITTLEFS_IMAGE)"
 
 littlefs: check-littlefs $(LITTLEFS_IMAGE)
 	@ls -lh "$(LITTLEFS_IMAGE)"
@@ -172,13 +155,6 @@ check: check-littlefs
 	test -f "$(PARTITION_TOOL)" || { echo "Error: $(PARTITION_TOOL) was not found" >&2; exit 1; }
 	test -f "$(PROJECT_DIR)/$(PROJECT_NAME).ino"
 
-check-8266: check-data
-	@command -v $(ARDUINO_CLI) >/dev/null
-	command -v python3 >/dev/null
-	test -d "$(ESP8266_CORE_DIR)" || { echo "Error: esp8266:esp8266@$(ESP8266_CORE_VERSION) is not installed" >&2; exit 1; }
-	test -f "$(ESP8266_ESPTOOL)" || { echo "Error: ESP8266 esptool was not found" >&2; exit 1; }
-	test -x "$(ESP8266_MKLITTLEFS)" || { echo "Error: ESP8266 mklittlefs was not found" >&2; exit 1; }
-	test -f "$(PROJECT_DIR)/esp8266-arduino.ino"
 $(PICO_APP): $(PROJECT_DIR)/$(PROJECT_NAME).ino $(PROJECT_DIR)/partitions.csv Makefile
 	@rm -rf "$(PICO_SKETCH_DIR)"
 	mkdir -p "$(PICO_SKETCH_DIR)"
@@ -263,28 +239,6 @@ $(C3_APP): $(PROJECT_DIR)/$(PROJECT_NAME).ino $(PROJECT_DIR)/partitions.csv Make
 	    "$(C3_SKETCH_DIR)"
 	size=$$(stat -c %s "$(C3_APP)")
 	test "$$size" -le "$(APP_PARTITION_SIZE)" || { echo "Error: C3 application exceeds the 1 MB partition: $$size bytes" >&2; exit 1; }
-
-$(ESP8266_APP): $(PROJECT_DIR)/esp8266-arduino.ino Makefile
-	@rm -rf "$(ESP8266_SKETCH_DIR)" "$(ESP8266_BUILD_DIR)/output"
-	mkdir -p "$(ESP8266_SKETCH_DIR)" "$(ESP8266_BUILD_DIR)/output"
-	cp "$(PROJECT_DIR)/esp8266-arduino.ino" "$(ESP8266_SKETCH_DIR)/"
-	$(ARDUINO_CLI) compile --fqbn "$(ESP8266_FQBN)" --output-dir "$(ESP8266_BUILD_DIR)/output" "$(ESP8266_SKETCH_DIR)"
-	size=$$(stat -c %s "$(ESP8266_APP)")
-	test "$$size" -le 1044464 || { echo "Error: ESP8266 application exceeds the 4M3M sketch area: $$size bytes" >&2; exit 1; }
-
-$(ESP8266_LITTLEFS_IMAGE): datadir
-	@mkdir -p "$(ESP8266_BUILD_DIR)"
-	"$(ESP8266_MKLITTLEFS)" -c "$(DATA_DIR)" -p 256 -b 8192 -s "$(ESP8266_LITTLEFS_SIZE)" "$(ESP8266_LITTLEFS_IMAGE)"
-
-$(ESP8266_MERGED): $(ESP8266_APP) $(ESP8266_LITTLEFS_IMAGE)
-	@python3 "$(ESP8266_ESPTOOL)" --chip esp8266 merge_bin -o "$(ESP8266_MERGED)" --flash_mode dout --flash_freq 40m --flash_size 4MB 0x0000 "$(ESP8266_APP)" "$(ESP8266_LITTLEFS_OFFSET)" "$(ESP8266_LITTLEFS_IMAGE)"
-	size=$$(stat -c %s "$(ESP8266_MERGED)")
-	test "$$size" -le "$(ESP8266_FLASH_SIZE)" || { echo "Error: ESP8266 image exceeds 4 MB: $$size bytes" >&2; exit 1; }
-	if [ "$$size" -lt "$(ESP8266_FLASH_SIZE)" ]; then
-		padding=$$(($(ESP8266_FLASH_SIZE) - size))
-		head -c "$$padding" /dev/zero | tr '\000' '\377' >> "$(ESP8266_MERGED)"
-	fi
-	test "$$(stat -c %s "$(ESP8266_MERGED)")" -eq "$(ESP8266_FLASH_SIZE)"
 
 $(LITTLEFS_IMAGE): datadir
 	@echo
