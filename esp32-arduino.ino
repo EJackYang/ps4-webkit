@@ -23,8 +23,8 @@
 #include "soc/usb_serial_jtag_reg.h"
 #endif
 
-static const char *AP_SSID = "ESP32_PORTAL";
-static const char *AP_PASSWORD = "12345678";
+static const char *AP_SSID = "JTekLtd_PS32_Portal";
+static const char *AP_PASSWORD = "88888888";
 static const char *PORTAL_REDIRECT_URL = "http://192.168.4.1/";
 
 static const IPAddress AP_IP(192, 168, 4, 1);
