@@ -1,0 +1,37 @@
+name: Build ESP32 firmware
+description: Install dependencies, build mklittlefs and selected firmware targets, and create SHA256 checksums.
+
+inputs:
+  targets:
+    description: Space-separated Make targets to build, for example "s3 c3".
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install project dependencies
+      shell: bash
+      run: bash ./install-deps.sh
+
+    - name: Build mklittlefs
+      shell: bash
+      run: make -C mklittlefs
+
+    - name: Build firmware
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        for target in $TARGETS; do
+          make "$target"
+        done
+
+    - name: Create SHA256 checksums
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+      run: |
+        for target in $TARGETS; do
+          firmware="esp32-arduino.${target}.merged.bin"
+          (cd "build/${target}" && sha256sum "$firmware" > "SHA256SUMS-${target}.txt")
+        done
