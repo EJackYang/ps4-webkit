@@ -97,6 +97,36 @@ if [ "$MODE" = minimize ]; then
         -name '*.svg' \
     \) -print0)
 else
+    BUILD_SHA1="${BUILD_SHA1:-$(git -C "$(dirname "$0")" rev-parse HEAD)}"
+    BUILD_VERSION="${BUILD_VERSION:-dev}"
+    BUILD_TIME_UTC="${BUILD_TIME_UTC:-$(date -u '+%Y-%m-%d %H:%M:%S UTC')}"
+
+    if [[ ! "$BUILD_SHA1" =~ ^[0-9a-fA-F]{40}$ ]]; then
+        echo "Error: BUILD_SHA1 must be a full 40-character Git commit hash" >&2
+        exit 1
+    fi
+
+    python3 - "$OUTPUT_DIR/index.html" "$BUILD_SHA1" "$BUILD_VERSION" "$BUILD_TIME_UTC" <<'PY'
+import html
+import pathlib
+import sys
+
+page_path = pathlib.Path(sys.argv[1])
+page = page_path.read_text(encoding="utf-8")
+values = {
+    "__BUILD_SHA1__": sys.argv[2],
+    "__BUILD_VERSION__": sys.argv[3],
+    "__BUILD_TIME_UTC__": sys.argv[4],
+}
+
+for placeholder, value in values.items():
+    if placeholder not in page:
+        raise SystemExit(f"Error: build metadata placeholder not found: {placeholder}")
+    page = page.replace(placeholder, html.escape(value))
+
+page_path.write_text(page, encoding="utf-8")
+PY
+
     echo "Compressing minimized files for LittleFS..."
     # Manifests stay plain so ESP32 can generate a version for each response.
     while IFS= read -r -d '' file; do

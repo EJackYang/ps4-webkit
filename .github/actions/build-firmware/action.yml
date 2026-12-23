@@ -17,6 +17,21 @@ runs:
       shell: bash
       run: make -C mklittlefs
 
+    - name: Set firmware UI build metadata
+      shell: bash
+      run: |
+        if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+          build_version="$GITHUB_REF_NAME"
+        else
+          build_version="dev-${GITHUB_SHA:0:7}"
+        fi
+
+        {
+          echo "BUILD_SHA1=$(git rev-parse HEAD)"
+          echo "BUILD_VERSION=$build_version"
+          echo "BUILD_TIME_UTC=$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+        } >> "$GITHUB_ENV"
+
     - name: Build firmware
       shell: bash
       env:

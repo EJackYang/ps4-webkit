@@ -69,6 +69,8 @@ make c3
 
 Generated firmware is written to `build/`.
 
+The host selector displays the source commit SHA-1, release tag (or a development build identifier), and build time in UTC. These values are inserted while preparing the LittleFS data; local builds may override them with `BUILD_SHA1`, `BUILD_VERSION`, and `BUILD_TIME_UTC`.
+
 ## Manifest updates
 
 ESP32 serves each AppCache manifest with a random 16-digit hexadecimal `# VERSION` comment generated once per boot and HTTP no-cache headers. The version stays the same until ESP32 restarts, so a browser's final manifest consistency check receives identical content. The resource list is preserved; LittleFS manifests remain uncompressed so the server can edit the response without writing flash. Rebuild and flash both the firmware and LittleFS image when applying this change (the merged images include both).
