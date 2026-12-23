@@ -39,6 +39,7 @@ static const char *NO_CACHE_VALUE =
 
 // Initialized before the server starts; stable for the entire boot.
 static char manifestVersion[17];
+static char deviceSerial[13];
 
 #ifdef LED_PIN
 static std::atomic<esp_netif_t *> activityInterface{nullptr};
@@ -464,6 +465,12 @@ static void httpNetworkTestHandler()
 
 void setupWebServer()
 {
+    webServer.on("/api/device-sn", HTTP_GET, [](){
+        logHttpRequest();
+        setHttpNoCacheHeaders();
+        webServer.send(200, "text/plain; charset=utf-8", deviceSerial);
+    });
+
     webServer.on("/generate_204", HTTP_GET, [](){
         logHttpRequest();
         setHttpNoCacheHeaders();
@@ -529,6 +536,16 @@ void setup()
 #endif
 
     Serial.begin(115200);
+
+    const uint64_t chipId = ESP.getEfuseMac();
+    snprintf(
+        deviceSerial,
+        sizeof(deviceSerial),
+        "%04X%08X",
+        static_cast<unsigned int>((chipId >> 32) & 0xFFFF),
+        static_cast<unsigned int>(chipId & 0xFFFFFFFF)
+    );
+    Serial.printf("Device SN: %s\n", deviceSerial);
 
 #ifdef LED_PIN
     startLedTimer();
