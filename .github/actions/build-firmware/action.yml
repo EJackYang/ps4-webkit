@@ -20,7 +20,9 @@ runs:
     - name: Set firmware UI build metadata
       shell: bash
       run: |
-        if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+        if [[ -n "${BUILD_VERSION:-}" ]]; then
+          build_version="$BUILD_VERSION"
+        elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
           build_version="$GITHUB_REF_NAME"
         else
           build_version="dev-${GITHUB_SHA:0:7}"

@@ -71,6 +71,10 @@ Generated firmware is written to `build/`.
 
 The host selector displays the source commit SHA-1, release tag (or a development build identifier), and build time in UTC. These values are inserted while preparing the LittleFS data; local builds may override them with `BUILD_SHA1`, `BUILD_VERSION`, and `BUILD_TIME_UTC`.
 
+## Releases
+
+Start the **Release ESP32 firmware** workflow from the `ps4` branch and enter a version in `vX.Y.Z` format. CI checks that the tag is new, builds both S3 and C3 firmware, then creates and pushes the annotated tag and publishes the firmware, checksums, and generated release notes. The tag is created only after both firmware builds succeed. Pushing a `v*` tag directly also continues to build and publish a release.
+
 ## Manifest updates
 
 ESP32 serves each AppCache manifest with a random 16-digit hexadecimal `# VERSION` comment generated once per boot and HTTP no-cache headers. The version stays the same until ESP32 restarts, so a browser's final manifest consistency check receives identical content. The resource list is preserved; LittleFS manifests remain uncompressed so the server can edit the response without writing flash. Rebuild and flash both the firmware and LittleFS image when applying this change (the merged images include both).

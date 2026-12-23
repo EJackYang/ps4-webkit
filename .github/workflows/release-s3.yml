@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to publish (for example, v1.0.4)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,22 +17,61 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
     steps:
       - name: Check out repository and submodules
         uses: actions/checkout@v6
         with:
           submodules: recursive
 
+      - name: Validate release request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_REF" != "refs/heads/ps4" ]]; then
+            echo "Releases must be started from the ps4 branch." >&2
+            exit 1
+          fi
+
+          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Version must use the vX.Y.Z format, for example v1.0.4." >&2
+            exit 1
+          fi
+
+          existing_tag="$(git ls-remote --tags origin "refs/tags/$VERSION" "refs/tags/$VERSION^{}")"
+          if [[ -n "$existing_tag" ]]; then
+            echo "Tag $VERSION already exists." >&2
+            exit 1
+          fi
+
       - name: Build S3 and C3 firmware and checksums
         uses: ./.github/actions/build-firmware
+        env:
+          BUILD_VERSION: ${{ env.RELEASE_VERSION }}
         with:
           targets: s3 c3
+
+      - name: Create and push release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ env.RELEASE_VERSION }}
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Release $VERSION"
+          git push origin "refs/tags/$VERSION"
 
       - name: Publish firmware and checksums
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "$RELEASE_VERSION" \
             build/s3/esp32-arduino.s3.merged.bin \
             build/s3/SHA256SUMS-s3.txt \
             build/c3/esp32-arduino.c3.merged.bin \
