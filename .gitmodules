@@ -5,4 +5,4 @@
 [submodule "henloader"]
 	path = henloader
 	url = https://github.com/EJackYang/ps4-psx8-pulse.git
-    branch = mod
+    branch = mod2
